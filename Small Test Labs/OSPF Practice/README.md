@@ -16,7 +16,26 @@
     ![BR and DBR](images/R7_BR_DBR.png)
 - However, at 192.168.40.0/28, R9 is the highest one, then R8 is the second highest, thus R7 is Drother.
 
-### Notes
+### OSPF Neighboring States: How routers go from unknown to fully form adjacency
+- A screenshot of the processes: ![OSPF Neighboring](images/OSPF_NeighborStates.png)
+- The process follows these states:
+  - ***Down***: nothing yet.
+  - ***Init***: Current router receives a hello packet from neighboring router containing its routerID.
+  - ***2 Way***: Both routers see their own routerID in each other's Hello packets. Now that bi-directional comms has been established, **DR/BDR/Drother election** usually occurs here on multiaccess networks - aka many routers connected to the same switch without being directly connected to each other.
+  - ***ExStart*** - Routers negotiate to become Master/Slave, often based on the highest routerID before exchanging DBD sequence numbers.
+  - ***Exchange*** - Both routers will begin to trade DBD packets that summarize their Link-State Database (**LSDBs**) to see the entire topology and filling in the blanks.
+  - ***Load*** - Both routers send Link-State Requests (**LS REQ**) packets between each other for missing entries, then receive Link State Updates (**LSUs**) containing full Link State Advertisements (**LSAs**) and acknowledge with **LSAcks**.
+  - ***Full*** - Both routers now have their states fully synchronized of their LSDBs and full OSPF adjacency.
+
+### OSPF Areas
+- Different areas are used to separate ospf database flooding and information
+- It is incredibly useful to keep the topology smaller for tracking, or debugging.
+- Smaller blast radius means that a link change or down from a separated area won't cause a full recalculation for all routers on all areas.
+- Direct comparison:
+- Grouped into Area 0:![alt text](images/R1_OSPF-Database.png)
+- Different Areas (Area 0, 1, 2): ![alt text](images/Router1_OSPF-Database.png)
+- First image shows that all routers are included inside the database, while the second one lacks Router4 and Router6. The reason why is because Router4 and 6 are in different area, and they are not Area Border Routers (**ABRs**). Thus they are not included in the database.
+### Notes 
 - Instead of manually going into each interfaces on a router to assign them with *ip ospf 1 area 0*
     - I can go into global conf mode, hit *router ospf 1* and then configure the network ip address and wildcard mask that matches the local interfaces.
     - For example: R3 has gi0/0/0 with 192.168.10.0/29 network and gi0/0/1 with 192.168.0.0/29
